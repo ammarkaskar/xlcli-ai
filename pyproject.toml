@@ -13,6 +13,7 @@ dependencies = [
   "pandas",
   "tabulate",
   "click",
+  "colorama",
   "groq",
   "openpyxl",
   "python-dotenv"
