@@ -23,9 +23,11 @@ def clean_dataframe(
             column.strip() if isinstance(column, str) else column
             for column in cleaned.columns
         ]
-        for column in cleaned.select_dtypes(include=["object", "string"]).columns:
-            cleaned[column] = cleaned[column].map(
-                lambda value: value.strip() if isinstance(value, str) else value
+        for index in range(len(cleaned.columns)):
+            column = cleaned.iloc[:, index]
+            cleaned.isetitem(
+                index,
+                column.map(lambda value: value.strip() if isinstance(value, str) else value),
             )
 
     if drop_duplicates:
