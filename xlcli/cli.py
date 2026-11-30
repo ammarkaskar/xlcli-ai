@@ -42,7 +42,7 @@ def print_banner():
     print()
     print(Fore.GREEN + "  * Powered by Groq (llama-3.3-70b-versatile)")
     print(Fore.GREEN + "  * AI-generated SQL on your local Excel data")
-    print(Fore.GREEN + "  * API Key : Connected")
+    print(Fore.GREEN + "  * API connection is checked when querying")
     print()
 
 
@@ -56,7 +56,9 @@ def pick_excel(provided_file=None):
     Otherwise scan the current directory for .xlsx files
     and show an interactive numbered picker.
     """
-    if provided_file and os.path.exists(provided_file):
+    if provided_file is not None:
+        if not os.path.isfile(provided_file):
+            raise click.ClickException(f"Excel file not found: {provided_file}")
         return provided_file
 
     # Scan for Excel files in current directory
@@ -545,22 +547,6 @@ def chat(excel_file, api_key, sheet):
             print(Fore.WHITE + "    clear    - Clear the screen")
             print(Fore.WHITE + "    exit     - Quit chat mode")
             print(Fore.WHITE + "    Or just type any question about your data!")
-            print()
-            continue
-
-        # ── Detect non-data questions locally ────────────────
-        non_data_keywords = [
-            "how to", "how do", "can i", "edit", "save", "open",
-            "install", "run", "command", "use", "what is xlcli",
-            "help me", "guide", "tutorial", "explain"
-        ]
-        if any(kw in question.lower() for kw in non_data_keywords):
-            print(Fore.YELLOW + "  [TIP] That looks like a general question, not a data query.")
-            print(Fore.WHITE  + "  To edit the file, run:")
-            print(Fore.CYAN   + f"    python main.py edit {excel_file}")
-            print(Fore.WHITE  + "  To view all data:")
-            print(Fore.CYAN   + f"    python main.py view {excel_file}")
-            print(Fore.WHITE  + "  Ask me things like: \"Who has the highest sales?\"")
             print()
             continue
 
