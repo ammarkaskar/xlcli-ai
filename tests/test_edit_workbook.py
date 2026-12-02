@@ -14,6 +14,11 @@ def make_workbook(path):
     first.append([2, "B"])
     first["A1"].font = Font(bold=True)
 
+    orders = workbook.create_sheet("Orders")
+    orders.append(["Order_ID", "Customer Name"])
+    orders.append([1, "A"])
+    orders.append([2, "B"])
+
     detail = workbook.create_sheet("Details")
     detail.append(["Total", "Status"])
     detail.append([10, "Open"])
@@ -25,16 +30,16 @@ def make_workbook(path):
 def test_save_df_preserves_other_worksheets_and_original_headers(tmp_path):
     path = tmp_path / "orders.xlsx"
     make_workbook(path)
-    headers = get_sheet_headers(path, "Summary")
-    edited = load_df(path, "Summary")
+    headers = get_sheet_headers(path, "Orders")
+    edited = load_df(path, "Orders")
     edited.loc[0, "Customer_Name"] = "Updated"
 
-    save_df(edited, path, sheet="Summary", headers=headers)
+    save_df(edited, path, sheet="Orders", headers=headers)
 
     workbook = load_workbook(path, data_only=False)
-    assert workbook.sheetnames == ["Summary", "Details"]
-    assert [cell.value for cell in workbook["Summary"][1]][:2] == ["Order_ID", "Customer Name"]
-    assert workbook["Summary"]["B2"].value == "Updated"
+    assert workbook.sheetnames == ["Summary", "Orders", "Details"]
+    assert [cell.value for cell in workbook["Orders"][1]][:2] == ["Order_ID", "Customer Name"]
+    assert workbook["Orders"]["B2"].value == "Updated"
     assert workbook["Summary"]["A1"].font.bold is True
     assert workbook["Details"]["A2"].value == "=1+9"
     assert workbook["Details"]["B1"].number_format == "@"
