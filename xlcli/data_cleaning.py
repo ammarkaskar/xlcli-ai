@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import warnings
 
 import pandas as pd
 from openpyxl import load_workbook
@@ -73,6 +74,19 @@ def _clean_xlsx_workbook(
         }
 
         removed_rows = sorted(set(frame.index) - kept_rows, reverse=True)
+        if removed_rows and any(
+            cell.data_type == "f"
+            for sheet_worksheet in workbook.worksheets
+            for row in sheet_worksheet.iter_rows()
+            for cell in row
+        ):
+            warnings.warn(
+                "Rows were removed from a workbook containing formulas. "
+                "Formula references are preserved as text but may need review "
+                "because row deletion does not update them.",
+                UserWarning,
+                stacklevel=2,
+            )
         for row_index in removed_rows:
             worksheet.delete_rows(row_index + 2, 1)
 

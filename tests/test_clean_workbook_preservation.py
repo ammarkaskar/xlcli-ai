@@ -36,7 +36,8 @@ class CleanWorkbookPreservationTests(unittest.TestCase):
         output = self.directory / "cleaned.xlsx"
         self.make_workbook(source)
 
-        result = clean_workbook(source, sheet="Orders", output=output, drop_duplicates=True)
+        with self.assertWarnsRegex(UserWarning, "Formula references.*may need review"):
+            result = clean_workbook(source, sheet="Orders", output=output, drop_duplicates=True)
 
         self.assertEqual(result, (output, 3, 2))
         original = load_workbook(source, data_only=False)
