@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import os
+import shutil
 
 import pandas as pd
+from openpyxl import load_workbook
 
 
 def clean_dataframe(
@@ -38,6 +40,65 @@ def clean_dataframe(
     return cleaned
 
 
+def _clean_xlsx_workbook(
+    excel_file: str,
+    output_file: str,
+    selected_sheet: str,
+    *,
+    trim_whitespace: bool,
+    drop_duplicates: bool,
+    drop_missing: bool,
+    fill_missing: str | None,
+) -> tuple[str, int, int]:
+    """Clean one sheet in a copy, retaining workbook structure and cell styles."""
+    frame = pd.read_excel(excel_file, sheet_name=selected_sheet)
+    cleaned = clean_dataframe(
+        frame,
+        trim_whitespace=trim_whitespace,
+        drop_duplicates=drop_duplicates,
+        drop_missing=drop_missing,
+        fill_missing=fill_missing,
+    )
+    kept_rows = set(cleaned.index)
+
+    shutil.copy2(excel_file, output_file)
+    workbook = load_workbook(output_file, data_only=False)
+    try:
+        worksheet = workbook[selected_sheet]
+        formula_cells = {
+            (row_index, column_index)
+            for row_index in kept_rows
+            for column_index in range(len(frame.columns))
+            if worksheet.cell(row=row_index + 2, column=column_index + 1).data_type == "f"
+        }
+
+        removed_rows = sorted(set(frame.index) - kept_rows, reverse=True)
+        for row_index in removed_rows:
+            worksheet.delete_rows(row_index + 2, 1)
+
+        for column_index in range(len(cleaned.columns)):
+            header_cell = worksheet.cell(row=1, column=column_index + 1)
+            header = header_cell.value
+            if trim_whitespace and isinstance(header, str):
+                header_cell.value = header.strip()
+
+        for new_row_index, (source_row_index, row) in enumerate(cleaned.iterrows(), start=2):
+            for column_index, value in enumerate(row, start=1):
+                if (source_row_index, column_index - 1) in formula_cells:
+                    continue
+                if pd.isna(value):
+                    value = None
+                elif hasattr(value, "item"):
+                    value = value.item()
+                worksheet.cell(row=new_row_index, column=column_index, value=value)
+
+        workbook.save(output_file)
+    finally:
+        workbook.close()
+
+    return output_file, len(frame), len(cleaned)
+
+
 def clean_workbook(
     excel_file: str,
     *,
@@ -48,7 +109,7 @@ def clean_workbook(
     drop_missing: bool = False,
     fill_missing: str | None = None,
 ) -> tuple[str, int, int]:
-    """Clean one worksheet and save all workbook sheets to a new .xlsx file."""
+    """Clean one worksheet and save a cleaned copy of the workbook."""
     if not os.path.isfile(excel_file):
         raise FileNotFoundError(f"Excel file not found: {excel_file}")
 
@@ -73,6 +134,17 @@ def clean_workbook(
                     f"Sheet '{selected_sheet}' not found. Available sheets: "
                     + ", ".join(workbook.sheet_names)
                 )
+
+        if os.path.splitext(excel_file)[1].lower() == ".xlsx":
+            return _clean_xlsx_workbook(
+                excel_file,
+                output_file,
+                selected_sheet,
+                trim_whitespace=trim_whitespace,
+                drop_duplicates=drop_duplicates,
+                drop_missing=drop_missing,
+                fill_missing=fill_missing,
+            )
 
         selected_before = 0
         selected_after = 0
