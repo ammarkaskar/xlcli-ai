@@ -7,6 +7,7 @@ import sys
 import os
 import click
 import pandas as pd
+from openpyxl import load_workbook
 import colorama
 from colorama import Fore, Style
 
@@ -106,11 +107,53 @@ def load_df(excel_file, sheet):
     return df
 
 
-def save_df(df, excel_file):
-    # Restore underscores back to spaces for saving
-    df.columns = [c.replace("_", " ") for c in df.columns]
-    df.to_excel(excel_file, index=False)
-    df.columns = [c.replace(" ", "_") for c in df.columns]
+def _resolve_worksheet(workbook, sheet):
+    """Return a worksheet selected by its zero-based index or name."""
+    if isinstance(sheet, int):
+        if sheet < 0 or sheet >= len(workbook.worksheets):
+            raise ValueError(f"Sheet index {sheet} is out of range.")
+        return workbook.worksheets[sheet]
+    if sheet not in workbook.sheetnames:
+        available = ", ".join(workbook.sheetnames)
+        raise ValueError(f"Sheet '{sheet}' not found. Available sheets: {available}")
+    return workbook[sheet]
+
+
+def get_sheet_headers(excel_file, sheet=0):
+    """Read the original header cells before the editor normalizes their labels."""
+    workbook = load_workbook(excel_file, read_only=True, data_only=False)
+    try:
+        worksheet = _resolve_worksheet(workbook, sheet)
+        return [cell.value for cell in worksheet[1]][:worksheet.max_column]
+    finally:
+        workbook.close()
+
+
+def save_df(df, excel_file, sheet=0, headers=None):
+    """Save edited rows into one sheet while retaining the rest of the workbook."""
+    workbook = load_workbook(excel_file)
+    try:
+        worksheet = _resolve_worksheet(workbook, sheet)
+        output_headers = headers if headers is not None else [
+            str(column).replace("_", " ") for column in df.columns
+        ]
+        if len(output_headers) != len(df.columns):
+            raise ValueError("Header count must match the number of dataframe columns.")
+
+        if worksheet.max_row > 1:
+            worksheet.delete_rows(2, worksheet.max_row - 1)
+        for column_index, value in enumerate(output_headers, start=1):
+            worksheet.cell(row=1, column=column_index, value=value)
+        for row_index, row in enumerate(df.itertuples(index=False, name=None), start=2):
+            for column_index, value in enumerate(row, start=1):
+                if pd.isna(value):
+                    value = None
+                elif hasattr(value, "item"):
+                    value = value.item()
+                worksheet.cell(row=row_index, column=column_index, value=value)
+        workbook.save(excel_file)
+    finally:
+        workbook.close()
 
 
 @click.group(invoke_without_command=True)
@@ -246,8 +289,10 @@ def edit(excel_file, sheet):
     excel_file = pick_excel(excel_file)
 
     print(Fore.WHITE + "  Loading " + Fore.CYAN + Style.BRIGHT + excel_file + Fore.WHITE + " ...")
+    sheet_param = int(sheet) if str(sheet).isdigit() else sheet
     try:
-        df = load_df(excel_file, sheet)
+        original_headers = get_sheet_headers(excel_file, sheet_param)
+        df = load_df(excel_file, sheet_param)
     except Exception as exc:
         print(Fore.RED + Style.BRIGHT + f"\n  [ERROR] {exc}")
         sys.exit(1)
@@ -355,7 +400,7 @@ def edit(excel_file, sheet):
         # ── DONE ─────────────────────────────────────────────
         elif cmd == "done":
             try:
-                save_df(df, excel_file)
+                save_df(df, excel_file, sheet=sheet_param, headers=original_headers)
                 print(Fore.GREEN + Style.BRIGHT + f"\n  [OK] Saved to {excel_file}")
                 print(Fore.WHITE + f"  {len(df):,} rows written.\n")
             except Exception as exc:
