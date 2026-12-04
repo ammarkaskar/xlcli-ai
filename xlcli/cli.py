@@ -134,7 +134,7 @@ def cli(ctx):
 @click.argument("excel_file", required=False, default=None)
 @click.argument("question", required=False, default=None)
 @click.option("--api-key", envvar="GROQ_API_KEY", default=None)
-@click.option("--sheet", default=0, show_default=True)
+@click.option("--sheet", default="0", show_default=True, help="Worksheet name or zero-based index.")
 @click.option("--no-sql", is_flag=True, default=False)
 def ask(excel_file, question, api_key, sheet, no_sql):
     """Ask a natural language QUESTION about an EXCEL_FILE."""
@@ -201,7 +201,7 @@ def ask(excel_file, question, api_key, sheet, no_sql):
 # ─────────────────────────────────────────────────────────────
 @cli.command("view")
 @click.argument("excel_file", required=False, default=None)
-@click.option("--sheet", default=0, show_default=True)
+@click.option("--sheet", default="0", show_default=True, help="Worksheet name or zero-based index.")
 def view(excel_file, sheet):
     """View all rows in an EXCEL_FILE."""
     print_banner()
@@ -371,7 +371,7 @@ def edit(excel_file, sheet):
 # ─────────────────────────────────────────────────────────────
 @cli.command("insights")
 @click.argument("excel_file", required=False, default=None)
-@click.option("--sheet", default=0, show_default=True)
+@click.option("--sheet", default="0", show_default=True, help="Worksheet name or zero-based index.")
 def insights(excel_file, sheet):
     """Show smart data insights for an EXCEL_FILE.
 
@@ -466,7 +466,7 @@ def insights(excel_file, sheet):
 @cli.command("chat")
 @click.argument("excel_file", required=False, default=None)
 @click.option("--api-key", envvar="GROQ_API_KEY", default=None)
-@click.option("--sheet", default=0, show_default=True)
+@click.option("--sheet", default="0", show_default=True, help="Worksheet name or zero-based index.")
 def chat(excel_file, api_key, sheet):
     """Start a chat session to query an EXCEL_FILE conversationally.
 
