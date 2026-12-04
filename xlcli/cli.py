@@ -134,7 +134,7 @@ def cli(ctx):
 @click.argument("excel_file", required=False, default=None)
 @click.argument("question", required=False, default=None)
 @click.option("--api-key", envvar="GROQ_API_KEY", default=None)
-@click.option("--sheet", default=0, show_default=True)
+@click.option("--sheet", default="0", show_default=True, help="Worksheet name or zero-based index.")
 @click.option("--no-sql", is_flag=True, default=False)
 def ask(excel_file, question, api_key, sheet, no_sql):
     """Ask a natural language QUESTION about an EXCEL_FILE."""
@@ -201,7 +201,7 @@ def ask(excel_file, question, api_key, sheet, no_sql):
 # ─────────────────────────────────────────────────────────────
 @cli.command("view")
 @click.argument("excel_file", required=False, default=None)
-@click.option("--sheet", default=0, show_default=True)
+@click.option("--sheet", default="0", show_default=True, help="Worksheet name or zero-based index.")
 def view(excel_file, sheet):
     """View all rows in an EXCEL_FILE."""
     print_banner()
@@ -371,7 +371,7 @@ def edit(excel_file, sheet):
 # ─────────────────────────────────────────────────────────────
 @cli.command("insights")
 @click.argument("excel_file", required=False, default=None)
-@click.option("--sheet", default=0, show_default=True)
+@click.option("--sheet", default="0", show_default=True, help="Worksheet name or zero-based index.")
 def insights(excel_file, sheet):
     """Show smart data insights for an EXCEL_FILE.
 
@@ -401,7 +401,7 @@ def insights(excel_file, sheet):
 
     # Detect numeric and categorical columns automatically
     numeric_cols = df.select_dtypes(include="number").columns.tolist()
-    cat_cols     = df.select_dtypes(include="object").columns.tolist()
+    cat_cols     = df.select_dtypes(include=["object", "string"]).columns.tolist()
 
     # ── Numeric insights ──────────────────────────────────────
     if numeric_cols:
@@ -412,9 +412,12 @@ def insights(excel_file, sheet):
         )
 
         for col in numeric_cols:
-            top_row    = df.loc[df[col].idxmax()]
-            bottom_row = df.loc[df[col].idxmin()]
-            avg_val    = df[col].mean()
+            values = df[col].dropna()
+            if values.empty:
+                continue
+            top_row = df.loc[values.idxmax()]
+            bottom_row = df.loc[values.idxmin()]
+            avg_val = values.mean()
 
             label_top    = f" ({top_row[name_col]})"    if name_col else ""
             label_bottom = f" ({bottom_row[name_col]})" if name_col else ""
@@ -438,7 +441,7 @@ def insights(excel_file, sheet):
         # Skip name-like columns (too many unique values)
         dist_cols = [
             c for c in cat_cols
-            if df[c].nunique() <= 10 and c.lower() not in ("name", "employee", "person")
+            if 0 < df[c].nunique() <= 10 and c.lower() not in ("name", "employee", "person")
         ]
 
         for col in dist_cols:
@@ -466,7 +469,7 @@ def insights(excel_file, sheet):
 @cli.command("chat")
 @click.argument("excel_file", required=False, default=None)
 @click.option("--api-key", envvar="GROQ_API_KEY", default=None)
-@click.option("--sheet", default=0, show_default=True)
+@click.option("--sheet", default="0", show_default=True, help="Worksheet name or zero-based index.")
 def chat(excel_file, api_key, sheet):
     """Start a chat session to query an EXCEL_FILE conversationally.
 
