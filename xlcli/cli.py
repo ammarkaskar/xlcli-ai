@@ -60,7 +60,12 @@ def pick_excel(provided_file=None):
         return provided_file
 
     # Scan for Excel files in current directory
-    files = sorted([f for f in os.listdir(".") if f.endswith(".xlsx") or f.endswith(".xls")])
+    files = sorted(
+        f
+        for f in os.listdir(".")
+        if os.path.splitext(f)[1].lower() in (".xlsx", ".xls")
+        and os.path.isfile(f)
+    )
 
     if not files:
         print(Fore.RED + Style.BRIGHT + "  [ERROR] No Excel files found in current directory.")
