@@ -14,6 +14,7 @@ from colorama import Fore, Style
 colorama.init(autoreset=True)
 
 from .ai_query import natural_language_to_sql
+from .provider_cli import provider_cli, provider_options
 from .query_engine import run_sql_on_dataframe, format_results
 from .data_cleaning import clean_workbook
 
@@ -40,9 +41,7 @@ def print_banner():
     print(Fore.WHITE + "  xlcli can query any Excel file using plain English.")
     print(Fore.WHITE + "  Describe what you want and AI generates the SQL for you.")
     print()
-    print(Fore.GREEN + "  * Powered by Groq (llama-3.3-70b-versatile)")
-    print(Fore.GREEN + "  * AI-generated SQL on your local Excel data")
-    print(Fore.GREEN + "  * API Key : Connected")
+    print(Fore.GREEN + "  * Choose your AI provider with: xlcli provider setup")
     print()
 
 
@@ -139,11 +138,15 @@ def cli(ctx):
     if ctx.invoked_subcommand is None:
         print_banner()
         print(Fore.CYAN + "  Available commands:")
+        print(Fore.WHITE + "    xlcli provider setup               - Choose an AI provider")
         print(Fore.WHITE + "    xlcli ask  <file.xlsx> \"question\"  - Query with AI")
         print(Fore.WHITE + "    xlcli edit <file.xlsx>              - Edit the file")
         print(Fore.WHITE + "    xlcli view <file.xlsx>              - View all rows")
         print(Fore.WHITE + "    xlcli clean <file.xlsx>             - Clean a worksheet")
         print()
+
+
+cli.add_command(provider_cli)
 
 
 # ─────────────────────────────────────────────────────────────
@@ -152,10 +155,10 @@ def cli(ctx):
 @cli.command("ask")
 @click.argument("excel_file", required=False, default=None)
 @click.argument("question", required=False, default=None)
-@click.option("--api-key", envvar="GROQ_API_KEY", default=None)
+@provider_options
 @click.option("--sheet", default="0", show_default=True, help="Worksheet name or zero-based index.")
 @click.option("--no-sql", is_flag=True, default=False)
-def ask(excel_file, question, api_key, sheet, no_sql):
+def ask(excel_file, question, api_key, provider, model, sheet, no_sql):
     """Ask a natural language QUESTION about an EXCEL_FILE."""
     print_banner()
     excel_file = pick_excel(excel_file)
@@ -181,7 +184,7 @@ def ask(excel_file, question, api_key, sheet, no_sql):
 
     print(Fore.WHITE + "  Generating SQL for: " + Fore.CYAN + Style.BRIGHT + f'"{question}"')
     try:
-        sql = natural_language_to_sql(question, df, api_key=api_key)
+        sql = natural_language_to_sql(question, df, api_key=api_key, provider=provider, model=model)
     except Exception as exc:
         print(Fore.RED + Style.BRIGHT + f"\n  [ERROR] {exc}")
         sys.exit(1)
@@ -487,9 +490,9 @@ def insights(excel_file, sheet):
 # ─────────────────────────────────────────────────────────────
 @cli.command("chat")
 @click.argument("excel_file", required=False, default=None)
-@click.option("--api-key", envvar="GROQ_API_KEY", default=None)
+@provider_options
 @click.option("--sheet", default="0", show_default=True, help="Worksheet name or zero-based index.")
-def chat(excel_file, api_key, sheet):
+def chat(excel_file, api_key, provider, model, sheet):
     """Start a chat session to query an EXCEL_FILE conversationally.
 
     \b
@@ -588,7 +591,7 @@ def chat(excel_file, api_key, sheet):
 
         # ── Generate SQL and run ──────────────────────────────
         try:
-            sql = natural_language_to_sql(question, df, api_key=api_key)
+            sql = natural_language_to_sql(question, df, api_key=api_key, provider=provider, model=model)
         except Exception as exc:
             print(Fore.RED + Style.BRIGHT + f"  [ERROR] {exc}\n")
             continue
