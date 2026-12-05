@@ -5,6 +5,7 @@ Defines the Click-based CLI interface for xlcli.
 
 import sys
 import os
+from importlib.metadata import PackageNotFoundError, version
 import click
 import pandas as pd
 import colorama
@@ -17,8 +18,13 @@ from .ai_query import natural_language_to_sql
 from .query_engine import run_sql_on_dataframe, format_results
 from .data_cleaning import clean_workbook
 
-VERSION = "1.0.0"
-COMMIT  = "a1b2c3d"
+
+def _package_version() -> str:
+    try:
+        return version("xlcli-ai")
+    except PackageNotFoundError:
+        return "unknown"
+
 
 BANNER =  r"""
 ██╗  ██╗██╗      ██████╗██╗     ██╗
@@ -34,8 +40,7 @@ XLcli — AI Excel CLI
 
 def print_banner():
     print(Fore.CYAN + Style.BRIGHT + BANNER)
-    print(Fore.CYAN + Style.BRIGHT + f"  Version {VERSION}  " +
-          Fore.WHITE + f"Commit {COMMIT}")
+    print(Fore.CYAN + Style.BRIGHT + f"  Version {_package_version()}")
     print()
     print(Fore.WHITE + "  xlcli can query any Excel file using plain English.")
     print(Fore.WHITE + "  Describe what you want and AI generates the SQL for you.")
@@ -133,6 +138,7 @@ def save_df(df, excel_file):
 
 
 @click.group(invoke_without_command=True)
+@click.version_option(version=_package_version(), prog_name="xlcli")
 @click.pass_context
 def cli(ctx):
     """xlcli - Query Excel files with natural language, powered by AI."""

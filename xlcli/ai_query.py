@@ -57,7 +57,14 @@ def natural_language_to_sql(question: str, df, api_key: str | None = None) -> st
         max_tokens=512,
     )
 
-    sql = response.choices[0].message.content.strip()
+    if not response.choices:
+        raise ValueError("Groq returned no SQL. Try rephrasing your question.")
+
+    choice = response.choices[0]
+    if choice.finish_reason == "length":
+        raise ValueError("Groq returned incomplete SQL. Try a simpler question.")
+
+    sql = (choice.message.content or "").strip()
 
     # Strip accidental markdown fences the model might still include
     if sql.startswith("```"):
@@ -65,6 +72,9 @@ def natural_language_to_sql(question: str, df, api_key: str | None = None) -> st
         sql = "\n".join(
             line for line in lines if not line.startswith("```")
         ).strip()
+
+    if not sql:
+        raise ValueError("Groq returned no SQL. Try rephrasing your question.")
 
     if not sql.lower().startswith("select"):
         raise ValueError(f"Model returned an unexpected response:\n{sql}")
