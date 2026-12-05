@@ -60,7 +60,12 @@ def pick_excel(provided_file=None):
         return provided_file
 
     # Scan for Excel files in current directory
-    files = sorted([f for f in os.listdir(".") if f.endswith(".xlsx") or f.endswith(".xls")])
+    files = sorted(
+        f
+        for f in os.listdir(".")
+        if os.path.splitext(f)[1].lower() in (".xlsx", ".xls")
+        and os.path.isfile(f)
+    )
 
     if not files:
         print(Fore.RED + Style.BRIGHT + "  [ERROR] No Excel files found in current directory.")
@@ -102,7 +107,21 @@ def pick_excel(provided_file=None):
 def load_df(excel_file, sheet):
     sheet_param = int(sheet) if str(sheet).isdigit() else sheet
     df = pd.read_excel(excel_file, sheet_name=sheet_param)
-    df.columns = [str(c).strip().replace(" ", "_") for c in df.columns]
+    normalized = [str(column).strip().replace(" ", "_") for column in df.columns]
+    reserved = set(normalized)
+    used = set()
+    unique = []
+    for name in normalized:
+        candidate = name
+        if candidate in used:
+            suffix = 2
+            candidate = f"{name}_{suffix}"
+            while candidate in reserved or candidate in used:
+                suffix += 1
+                candidate = f"{name}_{suffix}"
+        unique.append(candidate)
+        used.add(candidate)
+    df.columns = unique
     return df
 
 
