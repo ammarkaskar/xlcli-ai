@@ -11,7 +11,7 @@ Query Excel spreadsheets using **plain English directly from your terminal**.
 
 XLcli converts natural language questions into SQL queries and runs them on your Excel file.
 
-Powered by **Groq + Llama 3.3**.
+Connect your own AI provider or use a local Ollama model.
 
 ---
 
@@ -39,7 +39,45 @@ pip install xlcli-ai
 
 # 🚀 Quick Start
 
-Ask a question about your Excel file:
+Choose your AI provider, then ask a question about your Excel file:
+
+```bash
+xlcli provider setup
+xlcli ask sales.xlsx "highest sales"
+```
+
+| Provider | How to connect |
+| --- | --- |
+| ChatGPT plan | Run `xlcli provider setup chatgpt` and continue with ChatGPT in your browser. Select a model available to your account. |
+| OpenAI API | Set `OPENAI_API_KEY`, then run `xlcli provider setup openai`. API usage is separate from ChatGPT plan usage. |
+| Claude | Set `ANTHROPIC_API_KEY`, then run `xlcli provider setup claude --model YOUR_MODEL`. Use a Claude Console API key. |
+| Gemini | Set `GEMINI_API_KEY`, then run `xlcli provider setup gemini --model YOUR_MODEL`. Use a Google AI Studio API key, which can include free tier access where available. |
+| Groq | Set `GROQ_API_KEY`, then run `xlcli provider setup groq`. Free usage depends on your account and model limits. |
+| Ollama | Start Ollama locally, download a model, then run `xlcli provider setup ollama --model qwen2.5:7b`. No key is required. |
+
+Claude and Gemini consumer subscriptions do not provide third party sign in for XLCLI.
+ChatGPT plan sign in requires a local browser and an eligible account. See
+[OpenAI plan usage](https://developers.openai.com/siwc/token-sharing-open-source),
+[Anthropic authentication rules](https://code.claude.com/docs/en/legal-and-compliance),
+and [Gemini authentication guidance](https://geminicli.com/docs/faq/#why-cant-i-use-third-party-software-like-claude-code-openclaw-or-opencode-with-gemini-cli).
+
+`xlcli provider list` shows available providers. Use `--provider` and `--model`
+with `ask` or `chat` for a single run, or set `XLCLI_PROVIDER` and `XLCLI_MODEL`
+for scripts. An existing `GROQ_API_KEY` still works when no provider is selected.
+
+For ChatGPT, `xlcli provider accounts` lists saved account IDs.
+`xlcli provider switch ACCOUNT_ID` selects a saved connection, and
+`xlcli provider logout` disconnects the selected account. Use
+`xlcli provider setup chatgpt --account ACCOUNT_ID` to reconnect it.
+Preferences and ChatGPT sessions are saved in the local XLCLI user settings directory.
+API keys are read from the environment and are never saved by XLCLI.
+
+Cloud providers receive your question and the column names and types they need to
+generate SQL. XLCLI does not send worksheet cell samples. SQL runs on your machine.
+Use a locally installed Ollama model to keep inference local. The `view`, `insights`,
+`edit`, and `clean` commands do not require an AI provider.
+
+Ask a question:
 
 ```
 xlcli ask sales.xlsx "highest sales"
@@ -157,7 +195,7 @@ Includes:
 # 🧠 How It Works
 
 1. Load Excel file with **pandas**
-2. Convert natural language → SQL via **Groq LLM**
+2. Ask the selected provider to generate SQL from your question and the worksheet schema
 3. Execute SQL query on the dataframe
 4. Display results in terminal tables
 
@@ -173,8 +211,9 @@ xlcli-ai
 │   ├── main.py
 │   ├── cli.py
 │   ├── ai_query.py
+│   ├── providers.py
 │   ├── query_engine.py
-│   └── insights.py
+│   └── data_cleaning.py
 │
 ├── pyproject.toml
 ├── README.md
