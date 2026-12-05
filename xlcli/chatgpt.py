@@ -239,9 +239,18 @@ def sign_out(account):
             revoked = True
         except (httpx.HTTPError, ValueError):
             pass
-        state["accounts"][account] = {key: record[key] for key in ("email", "subject")}
+        state["accounts"][account] = {
+            key: record[key] for key in ("email", "subject") if key in record
+        }
         write_config(state, SESSIONS)
-        return revoked
+    with config_lock("provider.json"):
+        settings = read_config()
+        if settings.get("provider") == "chatgpt" and settings.get("chatgpt_account") == account:
+            settings.pop("provider", None)
+            settings.pop("model", None)
+            settings.pop("chatgpt_account", None)
+            write_config(settings)
+    return revoked
 
 
 def list_models(account):
