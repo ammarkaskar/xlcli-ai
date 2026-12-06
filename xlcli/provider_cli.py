@@ -73,6 +73,25 @@ def setup(provider, model, account):
     click.echo(f"Selected {label} with model {model.strip()}.")
 
 
+@provider_cli.command("test")
+def test_connection():
+    """Send a small request to the selected provider to verify connectivity."""
+    try:
+        provider, model, key = resolve_provider()
+        response = complete(
+            provider,
+            model,
+            key,
+            "Reply exactly with: XLCLI connection successful",
+            "Connection test. Reply exactly with: XLCLI connection successful",
+        )
+    except (ValueError, OSError, Timeout) as exc:
+        raise click.ClickException(str(exc)) from None
+    if not response.strip():
+        raise click.ClickException("The provider returned an empty response.")
+    click.echo(f"Connection to {PROVIDERS[provider][0]} succeeded ({model}).")
+
+
 def _choose_chatgpt_model(account, model):
     choices = chatgpt.list_models(account)
     if model:
