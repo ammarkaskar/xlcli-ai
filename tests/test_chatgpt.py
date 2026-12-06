@@ -104,6 +104,17 @@ class ChatGPTTests(unittest.TestCase):
             self.assertFalse(chatgpt.sign_out("client"))
         self.assertNotIn("refresh_token", chatgpt.accounts()["client"])
 
+    def test_logout_clears_only_the_active_chatgpt_provider(self):
+        record = {**chatgpt._token_fields(tokens()), "expires_at": time.time() + 3600,
+                  "subject": "subject"}
+        write_config({"accounts": {"client": record}}, chatgpt.SESSIONS)
+        write_config({"provider": "chatgpt", "model": "model",
+                      "chatgpt_account": "client"})
+        with patch("xlcli.chatgpt._metadata_url", side_effect=ValueError):
+            chatgpt.sign_out("client")
+        self.assertNotIn("provider", read_config())
+        self.assertEqual(chatgpt.accounts()["client"], {"subject": "subject"})
+
     def test_plan_inference_requires_completed_stream(self):
         write_config({"chatgpt_account": "client"})
         delta = "data: " + json.dumps({"type": "response.output_text.delta", "delta": "SELECT 1"})

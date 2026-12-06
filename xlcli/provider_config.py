@@ -26,14 +26,20 @@ def read_config(name="provider.json"):
 
 
 def config_lock(name):
-    directory = config_dir()
-    directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+    directory = _ensure_config_dir()
     return FileLock(str(directory / (name + ".lock")), timeout=35)
 
 
-def write_config(data, name="provider.json"):
+def _ensure_config_dir():
     directory = config_dir()
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if os.name == "posix":
+        directory.chmod(0o700)
+    return directory
+
+
+def write_config(data, name="provider.json"):
+    directory = _ensure_config_dir()
     fd, temporary = tempfile.mkstemp(dir=directory)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as stream:
