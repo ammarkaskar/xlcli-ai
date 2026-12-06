@@ -64,6 +64,9 @@ and [Gemini authentication guidance](https://geminicli.com/docs/faq/#why-cant-i-
 `xlcli provider list` shows available providers. Use `--provider` and `--model`
 with `ask` or `chat` for a single run, or set `XLCLI_PROVIDER` and `XLCLI_MODEL`
 for scripts. An existing `GROQ_API_KEY` still works when no provider is selected.
+Run `xlcli provider test` to verify the selected model responds. It sends a short
+test prompt to that provider and may use account quota; it does not send workbook
+data.
 
 For ChatGPT, `xlcli provider accounts` lists saved account IDs.
 `xlcli provider switch ACCOUNT_ID` selects a saved connection, and

@@ -7,7 +7,7 @@ from filelock import Timeout
 
 from . import chatgpt
 from .provider_config import config_lock, read_config, write_config
-from .providers import PROVIDERS
+from .providers import PROVIDERS, complete, resolve_provider
 
 PROVIDER_CHOICE = click.Choice(list(PROVIDERS), case_sensitive=False)
 
@@ -60,7 +60,9 @@ def setup(provider, model, account):
         else:
             model = model or click.prompt("Model", default=default_model or None)
             if key and not os.getenv(key):
-                click.echo(f"Set {key} in your environment before running ask or chat.")
+                raise click.ClickException(
+                    f"Set {key} in your environment before selecting {label}."
+                )
             if provider == "ollama":
                 click.echo(f"Start Ollama locally and install the model with 'ollama pull {model}'.")
         if not model.strip():
