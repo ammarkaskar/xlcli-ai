@@ -107,6 +107,12 @@ View the spreadsheet:
 xlcli view sales.xlsx
 ```
 
+Limit a large terminal preview with `--limit`:
+
+```bash
+xlcli view sales.xlsx --limit 20
+```
+
 Clean whitespace in a worksheet and save a separate cleaned workbook:
 
 ```bash

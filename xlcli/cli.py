@@ -245,7 +245,8 @@ def ask(excel_file, question, api_key, provider, model, sheet, output_file, no_s
 @cli.command("view")
 @click.argument("excel_file", required=False, default=None)
 @click.option("--sheet", default="0", show_default=True, help="Worksheet name or zero-based index.")
-def view(excel_file, sheet):
+@click.option("--limit", type=click.IntRange(min=1), help="Display at most this many rows.")
+def view(excel_file, sheet, limit):
     """View all rows in an EXCEL_FILE."""
     print_banner()
     excel_file = pick_excel(excel_file)
@@ -261,8 +262,11 @@ def view(excel_file, sheet):
     divider(Fore.CYAN)
     print(Fore.CYAN + Style.BRIGHT + "  Data:")
     print()
-    for line in format_results(df).splitlines():
+    displayed = df.head(limit) if limit is not None else df
+    for line in format_results(displayed).splitlines():
         print(Fore.WHITE + f"  {line}")
+    if limit is not None and len(df) > limit:
+        print(Fore.YELLOW + f"  Showing {limit:,} of {len(df):,} rows. Use --limit to adjust the preview.")
     print()
     divider(Fore.CYAN)
     print()
