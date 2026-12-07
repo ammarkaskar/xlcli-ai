@@ -157,8 +157,10 @@ cli.add_command(provider_cli)
 @click.argument("question", required=False, default=None)
 @provider_options
 @click.option("--sheet", default="0", show_default=True, help="Worksheet name or zero-based index.")
+@click.option("--output", "output_file", type=click.Path(dir_okay=False),
+              help="Save query results to a .csv or .xlsx file.")
 @click.option("--no-sql", is_flag=True, default=False)
-def ask(excel_file, question, api_key, provider, model, sheet, no_sql):
+def ask(excel_file, question, api_key, provider, model, sheet, output_file, no_sql):
     """Ask a natural language QUESTION about an EXCEL_FILE."""
     print_banner()
     excel_file = pick_excel(excel_file)
@@ -172,6 +174,15 @@ def ask(excel_file, question, api_key, provider, model, sheet, no_sql):
     except Exception as exc:
         print(Fore.RED + Style.BRIGHT + f"\n  [ERROR] Failed to load: {exc}")
         sys.exit(1)
+
+    if output_file:
+        extension = os.path.splitext(output_file)[1].lower()
+        if extension not in (".csv", ".xlsx"):
+            raise click.ClickException("Output must use the .csv or .xlsx extension.")
+        if os.path.normcase(os.path.realpath(output_file)) == os.path.normcase(
+            os.path.realpath(excel_file)
+        ):
+            raise click.ClickException("Output must be different from the source workbook.")
 
     if df.empty:
         print(Fore.YELLOW + "  [WARN] The sheet is empty.")
@@ -202,6 +213,16 @@ def ask(excel_file, question, api_key, provider, model, sheet, no_sql):
         print(Fore.RED + Style.BRIGHT + f"\n  [ERROR] Query failed: {exc}")
         print(Fore.YELLOW + "  [TIP] Try rephrasing your question.")
         sys.exit(1)
+
+    if output_file:
+        try:
+            if extension == ".csv":
+                result_df.to_csv(output_file, index=False)
+            else:
+                result_df.to_excel(output_file, index=False)
+        except (OSError, ValueError) as exc:
+            raise click.ClickException(f"Could not save query results: {exc}") from None
+        click.echo(f"Saved {len(result_df):,} result row(s) to {output_file}.")
 
     if result_df.empty:
         print(Fore.YELLOW + "\n  [WARN] No results returned.")
