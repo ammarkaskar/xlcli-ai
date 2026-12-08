@@ -120,3 +120,25 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(read_config(), {
             "provider": "chatgpt", "model": "m2", "chatgpt_account": "client",
         })
+
+    def test_setup_rejects_missing_provider_api_key_without_saving(self):
+        result = CliRunner().invoke(cli, ["provider", "setup", "openai", "--model", "gpt-test"])
+        self.assertNotEqual(result.exit_code, 0)
+        self.assertIn("Set OPENAI_API_KEY", result.output)
+        self.assertEqual(read_config(), {})
+
+    def test_provider_test_sends_small_connection_prompt(self):
+        write_config({"provider": "groq", "model": "test-model"})
+        with patch.dict(os.environ, {"GROQ_API_KEY": "secret"}), patch(
+            "xlcli.provider_cli.complete", return_value="XLCLI connection successful"
+        ) as complete:
+            result = CliRunner().invoke(cli, ["provider", "test"])
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn("Connection to Groq API", result.output)
+        self.assertEqual(complete.call_args.args[:3], ("groq", "test-model", "secret"))
+        self.assertNotIn("workbook", complete.call_args.args[4].lower())
+
+    def test_provider_test_explains_missing_provider_configuration(self):
+        result = CliRunner().invoke(cli, ["provider", "test"])
+        self.assertNotEqual(result.exit_code, 0)
+        self.assertIn("Choose an AI provider", result.output)

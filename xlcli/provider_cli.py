@@ -7,7 +7,7 @@ from filelock import Timeout
 
 from . import chatgpt
 from .provider_config import config_lock, read_config, write_config
-from .providers import PROVIDERS
+from .providers import PROVIDERS, complete, resolve_provider
 
 PROVIDER_CHOICE = click.Choice(list(PROVIDERS), case_sensitive=False)
 
@@ -60,7 +60,9 @@ def setup(provider, model, account):
         else:
             model = model or click.prompt("Model", default=default_model or None)
             if key and not os.getenv(key):
-                click.echo(f"Set {key} in your environment before running ask or chat.")
+                raise click.ClickException(
+                    f"Set {key} in your environment before selecting {label}."
+                )
             if provider == "ollama":
                 click.echo(f"Start Ollama locally and install the model with 'ollama pull {model}'.")
         if not model.strip():
@@ -69,6 +71,25 @@ def setup(provider, model, account):
     except (ValueError, OSError, Timeout) as exc:
         raise click.ClickException(str(exc)) from None
     click.echo(f"Selected {label} with model {model.strip()}.")
+
+
+@provider_cli.command("test")
+def test_connection():
+    """Send a small request to the selected provider to verify connectivity."""
+    try:
+        provider, model, key = resolve_provider()
+        response = complete(
+            provider,
+            model,
+            key,
+            "Reply exactly with: XLCLI connection successful",
+            "Connection test. Reply exactly with: XLCLI connection successful",
+        )
+    except (ValueError, OSError, Timeout) as exc:
+        raise click.ClickException(str(exc)) from None
+    if not response.strip():
+        raise click.ClickException("The provider returned an empty response.")
+    click.echo(f"Connection to {PROVIDERS[provider][0]} succeeded ({model}).")
 
 
 def _choose_chatgpt_model(account, model):
