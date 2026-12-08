@@ -19,6 +19,9 @@ def clean_dataframe(
     fill_missing: str | None = None,
 ) -> pd.DataFrame:
     """Return a cleaned copy of *df* using only the requested operations."""
+    if drop_missing and fill_missing is not None:
+        raise ValueError("--drop-missing cannot be combined with --fill-missing.")
+
     cleaned = df.copy()
 
     if trim_whitespace:
