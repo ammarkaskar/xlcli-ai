@@ -104,6 +104,8 @@ View dataset insights:
 xlcli insights sales.xlsx
 ```
 
+Insights include missing cell counts and percentages for each affected column.
+
 View the spreadsheet:
 
 ```
