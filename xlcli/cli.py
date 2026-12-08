@@ -157,8 +157,10 @@ cli.add_command(provider_cli)
 @click.argument("question", required=False, default=None)
 @provider_options
 @click.option("--sheet", default="0", show_default=True, help="Worksheet name or zero-based index.")
+@click.option("--output", "output_file", type=click.Path(dir_okay=False),
+              help="Save query results to a .csv or .xlsx file.")
 @click.option("--no-sql", is_flag=True, default=False)
-def ask(excel_file, question, api_key, provider, model, sheet, no_sql):
+def ask(excel_file, question, api_key, provider, model, sheet, output_file, no_sql):
     """Ask a natural language QUESTION about an EXCEL_FILE."""
     print_banner()
     excel_file = pick_excel(excel_file)
@@ -172,6 +174,15 @@ def ask(excel_file, question, api_key, provider, model, sheet, no_sql):
     except Exception as exc:
         print(Fore.RED + Style.BRIGHT + f"\n  [ERROR] Failed to load: {exc}")
         sys.exit(1)
+
+    if output_file:
+        extension = os.path.splitext(output_file)[1].lower()
+        if extension not in (".csv", ".xlsx"):
+            raise click.ClickException("Output must use the .csv or .xlsx extension.")
+        if os.path.normcase(os.path.realpath(output_file)) == os.path.normcase(
+            os.path.realpath(excel_file)
+        ):
+            raise click.ClickException("Output must be different from the source workbook.")
 
     if df.empty:
         print(Fore.YELLOW + "  [WARN] The sheet is empty.")
@@ -203,6 +214,16 @@ def ask(excel_file, question, api_key, provider, model, sheet, no_sql):
         print(Fore.YELLOW + "  [TIP] Try rephrasing your question.")
         sys.exit(1)
 
+    if output_file:
+        try:
+            if extension == ".csv":
+                result_df.to_csv(output_file, index=False)
+            else:
+                result_df.to_excel(output_file, index=False)
+        except (OSError, ValueError) as exc:
+            raise click.ClickException(f"Could not save query results: {exc}") from None
+        click.echo(f"Saved {len(result_df):,} result row(s) to {output_file}.")
+
     if result_df.empty:
         print(Fore.YELLOW + "\n  [WARN] No results returned.")
         sys.exit(0)
@@ -224,7 +245,8 @@ def ask(excel_file, question, api_key, provider, model, sheet, no_sql):
 @cli.command("view")
 @click.argument("excel_file", required=False, default=None)
 @click.option("--sheet", default="0", show_default=True, help="Worksheet name or zero-based index.")
-def view(excel_file, sheet):
+@click.option("--limit", type=click.IntRange(min=1), help="Display at most this many rows.")
+def view(excel_file, sheet, limit):
     """View all rows in an EXCEL_FILE."""
     print_banner()
     excel_file = pick_excel(excel_file)
@@ -240,8 +262,11 @@ def view(excel_file, sheet):
     divider(Fore.CYAN)
     print(Fore.CYAN + Style.BRIGHT + "  Data:")
     print()
-    for line in format_results(df).splitlines():
+    displayed = df.head(limit) if limit is not None else df
+    for line in format_results(displayed).splitlines():
         print(Fore.WHITE + f"  {line}")
+    if limit is not None and len(df) > limit:
+        print(Fore.YELLOW + f"  Showing {limit:,} of {len(df):,} rows. Use --limit to adjust the preview.")
     print()
     divider(Fore.CYAN)
     print()

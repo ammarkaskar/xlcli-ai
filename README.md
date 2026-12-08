@@ -46,6 +46,12 @@ xlcli provider setup
 xlcli ask sales.xlsx "highest sales"
 ```
 
+Save query results as a separate CSV or Excel file with `--output`:
+
+```bash
+xlcli ask sales.xlsx "highest sales" --output top-sales.csv
+```
+
 | Provider | How to connect |
 | --- | --- |
 | ChatGPT plan | Run `xlcli provider setup chatgpt` and continue with ChatGPT in your browser. Select a model available to your account. |
@@ -99,6 +105,12 @@ View the spreadsheet:
 
 ```
 xlcli view sales.xlsx
+```
+
+Limit a large terminal preview with `--limit`:
+
+```bash
+xlcli view sales.xlsx --limit 20
 ```
 
 Clean whitespace in a worksheet and save a separate cleaned workbook:
