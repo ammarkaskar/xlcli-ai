@@ -104,6 +104,8 @@ View dataset insights:
 xlcli insights sales.xlsx
 ```
 
+Insights include missing cell counts and percentages for each affected column.
+
 View the spreadsheet:
 
 ```
@@ -130,6 +132,8 @@ xlcli clean sales.xlsx --sheet 1 --drop-duplicates
 xlcli clean sales.xlsx --sheet "Sales 2025" --drop-missing
 xlcli clean sales.xlsx --fill-missing "Unknown" --output sales-ready.xlsx
 ```
+
+Use `--drop-missing` or `--fill-missing` for a worksheet, but not both together.
 
 The selected worksheet is cleaned while the other worksheets' data is copied
 to the output workbook. The source file is left unchanged. By default, output

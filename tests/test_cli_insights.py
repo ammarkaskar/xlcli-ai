@@ -30,7 +30,7 @@ class InsightsTests(unittest.TestCase):
         self.assertIn("Lowest  : 10 (Chao)", output)
         self.assertIn("Average : 15", output)
         self.assertIn("Region Distribution:", result.output)
-        self.assertNotIn("Unused:", result.output)
+        self.assertIn("Unused: 3 (100.0%)", output)
 
     def test_includes_string_dtype_but_omits_empty_distributions(self):
         frame = pd.DataFrame({
@@ -46,3 +46,19 @@ class InsightsTests(unittest.TestCase):
         self.assertIn("Region Distribution:", result.output)
         self.assertIn("(67%)", result.output)
         self.assertNotIn("Unused Distribution:", result.output)
+
+    def test_reports_missing_value_counts_and_percentages(self):
+        frame = pd.DataFrame({
+            "Department": ["Sales", None, "Finance"],
+            "Unused": [None, None, None],
+        })
+        with patch("xlcli.cli.load_df", return_value=frame), patch(
+            "xlcli.cli.pick_excel", return_value="orders.xlsx"
+        ):
+            result = CliRunner().invoke(cli, ["insights", "orders.xlsx"])
+
+        self.assertEqual(result.exit_code, 0, result.output)
+        output = strip_ansi(result.output)
+        self.assertIn("Missing Values:", output)
+        self.assertIn("Department: 1 (33.3%)", output)
+        self.assertIn("Unused: 3 (100.0%)", output)

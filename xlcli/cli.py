@@ -446,6 +446,15 @@ def insights(excel_file, sheet):
     divider(Fore.CYAN)
     print()
 
+    missing_counts = df.isna().sum()
+    missing_counts = missing_counts[missing_counts > 0]
+    if not missing_counts.empty:
+        print(Fore.CYAN + Style.BRIGHT + "  Missing Values:")
+        for column, count in missing_counts.items():
+            percentage = count / len(df) * 100
+            print(Fore.WHITE + f"    {column}: {count:,} ({percentage:.1f}%)")
+        print()
+
     # Detect numeric and categorical columns automatically
     numeric_cols = df.select_dtypes(include="number").columns.tolist()
     cat_cols     = df.select_dtypes(include=["object", "string"]).columns.tolist()
@@ -668,6 +677,9 @@ def chat(excel_file, api_key, provider, model, sheet):
 @click.option("--fill-missing", metavar="VALUE", help="Replace missing cells with VALUE.")
 def clean(excel_file, sheet, output, no_trim_whitespace, drop_duplicates, drop_missing, fill_missing):
     """Clean an EXCEL_FILE worksheet and save a cleaned copy."""
+    if drop_missing and fill_missing is not None:
+        raise click.UsageError("--drop-missing cannot be combined with --fill-missing.")
+
     print_banner()
     sheet_param = int(sheet) if sheet.isdigit() else sheet
 
