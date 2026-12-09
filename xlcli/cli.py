@@ -103,9 +103,9 @@ def pick_excel(provided_file=None):
             sys.exit(0)
 
 
-def load_df(excel_file, sheet):
+def load_df(excel_file, sheet, *, nrows=None):
     sheet_param = int(sheet) if str(sheet).isdigit() else sheet
-    df = pd.read_excel(excel_file, sheet_name=sheet_param)
+    df = pd.read_excel(excel_file, sheet_name=sheet_param, nrows=nrows)
     normalized = [str(column).strip().replace(" ", "_") for column in df.columns]
     reserved = set(normalized)
     used = set()
@@ -253,20 +253,22 @@ def view(excel_file, sheet, limit):
 
     print(Fore.WHITE + "  Loading " + Fore.CYAN + Style.BRIGHT + excel_file + Fore.WHITE + " ...")
     try:
-        df = load_df(excel_file, sheet)
+        df = load_df(excel_file, sheet, nrows=limit + 1 if limit is not None else None)
     except Exception as exc:
         print(Fore.RED + Style.BRIGHT + f"\n  [ERROR] {exc}")
         sys.exit(1)
 
-    print(Fore.GREEN + Style.BRIGHT + f"  [OK] {len(df):,} rows x {len(df.columns)} columns\n")
+    displayed = df.head(limit) if limit is not None else df
+    row_count = len(displayed) if limit is not None else len(df)
+    print(Fore.GREEN + Style.BRIGHT + f"  [OK] {row_count:,} rows x {len(df.columns)} columns\n")
     divider(Fore.CYAN)
     print(Fore.CYAN + Style.BRIGHT + "  Data:")
     print()
-    displayed = df.head(limit) if limit is not None else df
     for line in format_results(displayed).splitlines():
         print(Fore.WHITE + f"  {line}")
     if limit is not None and len(df) > limit:
-        print(Fore.YELLOW + f"  Showing {limit:,} of {len(df):,} rows. Use --limit to adjust the preview.")
+        row_label = "row" if limit == 1 else "rows"
+        print(Fore.YELLOW + f"  Preview capped at {limit:,} {row_label}; additional rows were not loaded.")
     print()
     divider(Fore.CYAN)
     print()

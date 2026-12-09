@@ -112,7 +112,8 @@ View the spreadsheet:
 xlcli view sales.xlsx
 ```
 
-Limit a large terminal preview with `--limit`:
+Limit a terminal preview with `--limit`. XLCLI reads only one extra row to determine
+whether more data is available:
 
 ```bash
 xlcli view sales.xlsx --limit 20
