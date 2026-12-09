@@ -44,6 +44,51 @@ def clean_dataframe(
     return cleaned
 
 
+def _resolve_sheet_name(workbook, sheet: str | int) -> str:
+    if isinstance(sheet, int):
+        if sheet < 0 or sheet >= len(workbook.sheet_names):
+            raise ValueError(
+                f"Sheet index {sheet} is out of range; workbook has "
+                f"{len(workbook.sheet_names)} sheet(s)."
+            )
+        return workbook.sheet_names[sheet]
+    if sheet not in workbook.sheet_names:
+        raise ValueError(
+            f"Sheet '{sheet}' not found. Available sheets: "
+            + ", ".join(workbook.sheet_names)
+        )
+    return sheet
+
+
+def preview_clean_workbook(
+    excel_file: str,
+    *,
+    sheet: str | int = 0,
+    trim_whitespace: bool = True,
+    drop_duplicates: bool = False,
+    drop_missing: bool = False,
+    fill_missing: str | None = None,
+) -> tuple[int, int]:
+    """Return row counts before and after cleaning without writing a file."""
+    if not os.path.isfile(excel_file):
+        raise FileNotFoundError(f"Excel file not found: {excel_file}")
+    if drop_missing and fill_missing is not None:
+        raise ValueError("--drop-missing cannot be combined with --fill-missing.")
+
+    with pd.ExcelFile(excel_file) as workbook:
+        selected_sheet = _resolve_sheet_name(workbook, sheet)
+        frame = pd.read_excel(workbook, sheet_name=selected_sheet)
+
+    cleaned = clean_dataframe(
+        frame,
+        trim_whitespace=trim_whitespace,
+        drop_duplicates=drop_duplicates,
+        drop_missing=drop_missing,
+        fill_missing=fill_missing,
+    )
+    return len(frame), len(cleaned)
+
+
 def _clean_xlsx_workbook(
     excel_file: str,
     output_file: str,
@@ -129,6 +174,8 @@ def clean_workbook(
     """Clean one worksheet and save a cleaned copy of the workbook."""
     if not os.path.isfile(excel_file):
         raise FileNotFoundError(f"Excel file not found: {excel_file}")
+    if drop_missing and fill_missing is not None:
+        raise ValueError("--drop-missing cannot be combined with --fill-missing.")
 
     output_file = output or os.path.splitext(excel_file)[0] + "_cleaned.xlsx"
     if os.path.abspath(output_file) == os.path.abspath(excel_file):
@@ -137,20 +184,7 @@ def clean_workbook(
         raise ValueError("Output must use the .xlsx extension.")
 
     with pd.ExcelFile(excel_file) as workbook:
-        if isinstance(sheet, int):
-            if sheet < 0 or sheet >= len(workbook.sheet_names):
-                raise ValueError(
-                    f"Sheet index {sheet} is out of range; workbook has "
-                    f"{len(workbook.sheet_names)} sheet(s)."
-                )
-            selected_sheet = workbook.sheet_names[sheet]
-        else:
-            selected_sheet = sheet
-            if selected_sheet not in workbook.sheet_names:
-                raise ValueError(
-                    f"Sheet '{selected_sheet}' not found. Available sheets: "
-                    + ", ".join(workbook.sheet_names)
-                )
+        selected_sheet = _resolve_sheet_name(workbook, sheet)
 
         if os.path.splitext(excel_file)[1].lower() == ".xlsx":
             return _clean_xlsx_workbook(

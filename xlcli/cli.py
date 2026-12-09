@@ -16,7 +16,7 @@ colorama.init(autoreset=True)
 from .ai_query import natural_language_to_sql
 from .provider_cli import provider_cli, provider_options
 from .query_engine import run_sql_on_dataframe, format_results
-from .data_cleaning import clean_workbook
+from .data_cleaning import clean_workbook, preview_clean_workbook
 
 VERSION = "1.0.0"
 COMMIT  = "a1b2c3d"
@@ -677,13 +677,33 @@ def chat(excel_file, api_key, provider, model, sheet):
 @click.option("--drop-duplicates", is_flag=True, help="Remove duplicate rows from the selected worksheet.")
 @click.option("--drop-missing", is_flag=True, help="Remove rows containing missing values.")
 @click.option("--fill-missing", metavar="VALUE", help="Replace missing cells with VALUE.")
-def clean(excel_file, sheet, output, no_trim_whitespace, drop_duplicates, drop_missing, fill_missing):
+@click.option("--dry-run", is_flag=True, help="Show the row count impact without writing a workbook.")
+def clean(excel_file, sheet, output, no_trim_whitespace, drop_duplicates, drop_missing,
+          fill_missing, dry_run):
     """Clean an EXCEL_FILE worksheet and save a cleaned copy."""
     if drop_missing and fill_missing is not None:
         raise click.UsageError("--drop-missing cannot be combined with --fill-missing.")
+    if dry_run and output:
+        raise click.UsageError("--output cannot be combined with --dry-run.")
 
     print_banner()
     sheet_param = int(sheet) if sheet.isdigit() else sheet
+
+    if dry_run:
+        try:
+            before, after = preview_clean_workbook(
+                excel_file,
+                sheet=sheet_param,
+                trim_whitespace=not no_trim_whitespace,
+                drop_duplicates=drop_duplicates,
+                drop_missing=drop_missing,
+                fill_missing=fill_missing,
+            )
+        except Exception as exc:
+            print(Fore.RED + Style.BRIGHT + f"\n  [ERROR] Could not preview workbook: {exc}")
+            raise click.ClickException(str(exc)) from exc
+        click.echo(f"[DRY RUN] Clean would change the worksheet from {before:,} to {after:,} rows. No workbook was written.")
+        return
 
     try:
         output_file, before, after = clean_workbook(

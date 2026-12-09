@@ -134,6 +134,12 @@ xlcli clean sales.xlsx --sheet "Sales 2025" --drop-missing
 xlcli clean sales.xlsx --fill-missing "Unknown" --output sales-ready.xlsx
 ```
 
+Preview the row count impact before writing a cleaned workbook:
+
+```bash
+xlcli clean sales.xlsx --drop-duplicates --dry-run
+```
+
 Use `--drop-missing` or `--fill-missing` for a worksheet, but not both together.
 
 The selected worksheet is cleaned while the other worksheets' data is copied
