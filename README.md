@@ -112,7 +112,8 @@ View the spreadsheet:
 xlcli view sales.xlsx
 ```
 
-Limit a large terminal preview with `--limit`:
+Limit a terminal preview with `--limit`. XLCLI reads only one extra row to determine
+whether more data is available:
 
 ```bash
 xlcli view sales.xlsx --limit 20
@@ -131,6 +132,12 @@ duplicate rows, removing rows with missing values, or filling missing cells:
 xlcli clean sales.xlsx --sheet 1 --drop-duplicates
 xlcli clean sales.xlsx --sheet "Sales 2025" --drop-missing
 xlcli clean sales.xlsx --fill-missing "Unknown" --output sales-ready.xlsx
+```
+
+Preview the row count impact before writing a cleaned workbook:
+
+```bash
+xlcli clean sales.xlsx --drop-duplicates --dry-run
 ```
 
 Use `--drop-missing` or `--fill-missing` for a worksheet, but not both together.
