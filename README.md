@@ -133,6 +133,9 @@ xlcli clean sales.xlsx --sheet "Sales 2025" --drop-missing
 xlcli clean sales.xlsx --fill-missing "Unknown" --output sales-ready.xlsx
 ```
 
+For a worksheet whose name is only digits, prefix its name with `name:` so it is
+not read as a zero-based worksheet index. For example, use `--sheet name:2024`.
+
 Use `--drop-missing` or `--fill-missing` for a worksheet, but not both together.
 
 The selected worksheet is cleaned while the other worksheets' data is copied

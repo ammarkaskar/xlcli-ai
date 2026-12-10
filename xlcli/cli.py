@@ -104,7 +104,11 @@ def pick_excel(provided_file=None):
 
 
 def load_df(excel_file, sheet):
-    sheet_param = int(sheet) if str(sheet).isdigit() else sheet
+    sheet_text = str(sheet)
+    if sheet_text.startswith("name:"):
+        sheet_param = sheet_text[len("name:"):]
+    else:
+        sheet_param = int(sheet_text) if sheet_text.isdigit() else sheet
     df = pd.read_excel(excel_file, sheet_name=sheet_param)
     normalized = [str(column).strip().replace(" ", "_") for column in df.columns]
     reserved = set(normalized)
@@ -156,7 +160,7 @@ cli.add_command(provider_cli)
 @click.argument("excel_file", required=False, default=None)
 @click.argument("question", required=False, default=None)
 @provider_options
-@click.option("--sheet", default="0", show_default=True, help="Worksheet name or zero-based index.")
+@click.option("--sheet", default="0", show_default=True, help="Worksheet name or zero-based index. Prefix numeric names with name:.")
 @click.option("--output", "output_file", type=click.Path(dir_okay=False),
               help="Save query results to a .csv or .xlsx file.")
 @click.option("--no-sql", is_flag=True, default=False)
@@ -244,7 +248,7 @@ def ask(excel_file, question, api_key, provider, model, sheet, output_file, no_s
 # ─────────────────────────────────────────────────────────────
 @cli.command("view")
 @click.argument("excel_file", required=False, default=None)
-@click.option("--sheet", default="0", show_default=True, help="Worksheet name or zero-based index.")
+@click.option("--sheet", default="0", show_default=True, help="Worksheet name or zero-based index. Prefix numeric names with name:.")
 @click.option("--limit", type=click.IntRange(min=1), help="Display at most this many rows.")
 def view(excel_file, sheet, limit):
     """View all rows in an EXCEL_FILE."""
@@ -418,7 +422,7 @@ def edit(excel_file, sheet):
 # ─────────────────────────────────────────────────────────────
 @cli.command("insights")
 @click.argument("excel_file", required=False, default=None)
-@click.option("--sheet", default="0", show_default=True, help="Worksheet name or zero-based index.")
+@click.option("--sheet", default="0", show_default=True, help="Worksheet name or zero-based index. Prefix numeric names with name:.")
 def insights(excel_file, sheet):
     """Show smart data insights for an EXCEL_FILE.
 
@@ -525,7 +529,7 @@ def insights(excel_file, sheet):
 @cli.command("chat")
 @click.argument("excel_file", required=False, default=None)
 @provider_options
-@click.option("--sheet", default="0", show_default=True, help="Worksheet name or zero-based index.")
+@click.option("--sheet", default="0", show_default=True, help="Worksheet name or zero-based index. Prefix numeric names with name:.")
 def chat(excel_file, api_key, provider, model, sheet):
     """Start a chat session to query an EXCEL_FILE conversationally.
 
@@ -669,7 +673,7 @@ def chat(excel_file, api_key, provider, model, sheet):
 # ─────────────────────────────────────────────────────────────
 @cli.command("clean")
 @click.argument("excel_file", required=True, type=click.Path(exists=True, dir_okay=False))
-@click.option("--sheet", default="0", show_default=True, help="Worksheet name or zero-based index.")
+@click.option("--sheet", default="0", show_default=True, help="Worksheet name or zero-based index. Prefix numeric names with name:.")
 @click.option("--output", type=click.Path(dir_okay=False), help="Output .xlsx path.")
 @click.option("--no-trim-whitespace", is_flag=True, help="Keep surrounding whitespace in text and headers.")
 @click.option("--drop-duplicates", is_flag=True, help="Remove duplicate rows from the selected worksheet.")
