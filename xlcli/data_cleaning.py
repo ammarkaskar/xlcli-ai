@@ -146,6 +146,8 @@ def clean_workbook(
             selected_sheet = workbook.sheet_names[sheet]
         else:
             selected_sheet = sheet
+            if selected_sheet.startswith("name:"):
+                selected_sheet = selected_sheet[len("name:"):]
             if selected_sheet not in workbook.sheet_names:
                 raise ValueError(
                     f"Sheet '{selected_sheet}' not found. Available sheets: "

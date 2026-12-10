@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from click.testing import CliRunner
-from openpyxl import Workbook
+from openpyxl import Workbook, load_workbook
 
 from xlcli.cli import cli
 
@@ -20,6 +20,9 @@ class SheetSelectionTests(unittest.TestCase):
         other = workbook.create_sheet("Weekly Sales")
         other.append(["Value"])
         other.append(["from second sheet"])
+        numeric = workbook.create_sheet("2024")
+        numeric.append(["Value"])
+        numeric.append(["from numeric sheet"])
         workbook.save(self.path)
         self.runner = CliRunner()
 
@@ -35,6 +38,25 @@ class SheetSelectionTests(unittest.TestCase):
         result = self.runner.invoke(cli, ["view", str(self.path)])
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertIn("from first sheet", result.output)
+
+    def test_view_can_select_a_numeric_sheet_name(self):
+        result = self.runner.invoke(
+            cli, ["view", str(self.path), "--sheet", "name:2024"]
+        )
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn("from numeric sheet", result.output)
+        self.assertNotIn("from first sheet", result.output)
+
+    def test_clean_can_select_a_numeric_sheet_name(self):
+        output = self.path.with_name("cleaned.xlsx")
+        result = self.runner.invoke(
+            cli,
+            ["clean", str(self.path), "--sheet", "name:2024", "--output", str(output)],
+        )
+        self.assertEqual(result.exit_code, 0, result.output)
+        workbook = load_workbook(output, data_only=True)
+        self.addCleanup(workbook.close)
+        self.assertEqual(workbook["2024"]["A2"].value, "from numeric sheet")
 
     def test_ask_and_chat_load_the_named_sheet(self):
         for command, arguments, input_text in (
