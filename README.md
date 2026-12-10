@@ -52,6 +52,8 @@ Save query results as a separate CSV or Excel file with `--output`:
 xlcli ask sales.xlsx "highest sales" --output top-sales.csv
 ```
 
+Formula-like text returned by a query is escaped in exported CSV and Excel files so spreadsheet applications treat it as text.
+
 | Provider | How to connect |
 | --- | --- |
 | ChatGPT plan | Run `xlcli provider setup chatgpt` and continue with ChatGPT in your browser. Select a model available to your account. |

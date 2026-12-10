@@ -17,6 +17,7 @@ from .ai_query import natural_language_to_sql
 from .provider_cli import provider_cli, provider_options
 from .query_engine import run_sql_on_dataframe, format_results
 from .data_cleaning import clean_workbook
+from .export_utils import safe_spreadsheet_frame
 
 VERSION = "1.0.0"
 COMMIT  = "a1b2c3d"
@@ -220,10 +221,11 @@ def ask(excel_file, question, api_key, provider, model, sheet, output_file, no_s
 
     if output_file:
         try:
+            export_df = safe_spreadsheet_frame(result_df)
             if extension == ".csv":
-                result_df.to_csv(output_file, index=False)
+                export_df.to_csv(output_file, index=False)
             else:
-                result_df.to_excel(output_file, index=False)
+                export_df.to_excel(output_file, index=False)
         except (OSError, ValueError) as exc:
             raise click.ClickException(f"Could not save query results: {exc}") from None
         click.echo(f"Saved {len(result_df):,} result row(s) to {output_file}.")
