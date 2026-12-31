@@ -52,6 +52,8 @@ Save query results as a separate CSV or Excel file with `--output`:
 xlcli ask sales.xlsx "highest sales" --output top-sales.csv
 ```
 
+Formula-like text returned by a query is escaped in exported CSV and Excel files so spreadsheet applications treat it as text.
+
 | Provider | How to connect |
 | --- | --- |
 | ChatGPT plan | Run `xlcli provider setup chatgpt` and continue with ChatGPT in your browser. Select a model available to your account. |
@@ -132,6 +134,9 @@ xlcli clean sales.xlsx --sheet 1 --drop-duplicates
 xlcli clean sales.xlsx --sheet "Sales 2025" --drop-missing
 xlcli clean sales.xlsx --fill-missing "Unknown" --output sales-ready.xlsx
 ```
+
+For a worksheet whose name is only digits, prefix its name with `name:` so it is
+not read as a zero-based worksheet index. For example, use `--sheet name:2024`.
 
 Use `--drop-missing` or `--fill-missing` for a worksheet, but not both together.
 
